@@ -1,0 +1,1019 @@
+<!DOCTYPE html>  
+<html lang="zh-CN">  
+<head>  
+    <meta charset="UTF-8">  
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">  
+    <title>SYSTEM_ROOT // NEURAL_CORE_V15</title>  
+    <style>  
+        /* =========================================  
+           1. 核心视觉风格  
+           ========================================= */  
+        :root {  
+            --bg-color: #020202;  
+            --term-green: #0f0;  
+            --term-dark-green: #003300;  
+            --term-cyan: #0ff;  
+            --term-glow: 0 0 12px rgba(0, 255, 0, 0.8), 0 0 20px rgba(0, 255, 0, 0.5);  
+            --term-cyan-glow: 0 0 12px rgba(0, 255, 255, 0.8), 0 0 20px rgba(0, 255, 255, 0.5);  
+            --font-stack: 'Consolas', 'Monaco', 'Courier New', monospace;  
+        }  
+  
+        body {  
+            margin: 0; padding: 0;  
+            background-color: var(--bg-color);  
+            color: var(--term-green);  
+            font-family: var(--font-stack);  
+            overflow: hidden; height: 100vh;  
+            display: flex; flex-direction: column;  
+            text-shadow: 0 0 4px rgba(0, 255, 0, 0.6), 0 0 8px rgba(0, 255, 0, 0.3);  
+            animation: glowPulse 3s ease-in-out infinite alternate;  
+        }  
+        
+        @keyframes glowPulse {  
+            from { text-shadow: 0 0 4px rgba(0, 255, 0, 0.6), 0 0 8px rgba(0, 255, 0, 0.3); }  
+            to { text-shadow: 0 0 6px rgba(0, 255, 0, 0.8), 0 0 12px rgba(0, 255, 0, 0.5); }  
+        }  
+  
+        /* =========================================  
+           2. 开机动画层 (Hacker Boot Style)  
+           ========================================= */  
+        #boot-screen {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background-color: #000; z-index: 9999;
+            padding: 20px; box-sizing: border-box;
+            font-size: 24px; line-height: 1.2; color: #0f0;
+            font-family: 'Courier New', monospace;
+            overflow: hidden;
+            display: flex; flex-direction: column; justify-content: flex-end; /* 文字从底部向上推 */
+        }  
+          
+        .boot-log { white-space: pre-wrap; opacity: 0.8; }  
+        .mem-check { color: #fff; font-weight: bold; margin-bottom: 10px; }  
+  
+        /* =========================================  
+           3. 视觉特效 (CRT + Scanlines)  
+           ========================================= */  
+        .crt-overlay {  
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;  
+            background: radial-gradient(circle at center, transparent 60%, black 100%);  
+            pointer-events: none; z-index: 999; opacity: 0.6;  
+        }  
+        .scanline {  
+            position: fixed; left: 0; top: 0; width: 100vw; height: 4px;  
+            background: rgba(0, 255, 0, 0.1);  
+            animation: scan 8s linear infinite; pointer-events: none; z-index: 1000;  
+        }  
+        @keyframes scan { 0% { top: -10px; } 100% { top: 110vh; } }  
+  
+        /* =========================================  
+           4. 主界面布局  
+           ========================================= */  
+        header {  
+            border-bottom: 1px solid var(--term-dark-green); padding: 15px 25px;  
+            display: flex; justify-content: space-between; align-items: center;  
+            background: rgba(0, 10, 0, 0.95); z-index: 10;  
+        }  
+        .logo-glitch { font-weight: bold; font-size: 22px; letter-spacing: 3px; text-shadow: var(--term-glow); }  
+          
+        .container { display: flex; flex: 1; overflow: hidden; position: relative; }  
+        .main-console { flex: 3; display: flex; flex-direction: column; border-right: 1px solid var(--term-dark-green); position: relative; }  
+  
+        /* =========================================
+           5. 聊天窗口与气泡 (命令行风格)
+           ========================================= */
+        #chat-window {
+            flex: 1; overflow-y: auto; padding: 30px; padding-bottom: 60px; scroll-behavior: smooth;
+        }
+
+        /* 基础通用样式 */
+        .w-full {
+            width: 100%;
+        }
+        
+        .mb-6 {
+            margin-bottom: 1.5rem;
+        }
+        
+        .group {
+            transition: all 0.3s ease;
+        }
+        
+        .flex {
+            display: flex;
+        }
+        
+        .flex-col {
+            flex-direction: column;
+        }
+        
+        .gap-1 {
+            gap: 0.25rem;
+        }
+        
+        .text-xs {
+            font-size: 0.75rem;
+        }
+        
+        .font-bold {
+            font-weight: bold;
+        }
+        
+        .tracking-widest {
+            letter-spacing: 0.15em;
+        }
+        
+        .mb-1 {
+            margin-bottom: 0.25rem;
+        }
+        
+        .text-right {
+            text-align: right;
+        }
+        
+        .text-green-600 {
+            color: #00cc00;
+        }
+        
+        .relative {
+            position: relative;
+        }
+        
+        .p-4 {
+            padding: 1rem;
+        }
+        
+        .border {
+            border-width: 1px;
+            border-style: solid;
+        }
+        
+        .ml-12 {
+            margin-left: 3rem;
+        }
+        
+        .absolute {
+            position: absolute;
+        }
+        
+        .-top-1 {
+            top: -0.25rem;
+        }
+        
+        .-left-1 {
+            left: -0.25rem;
+        }
+        
+        .w-2 {
+            width: 0.5rem;
+        }
+        
+        .h-2 {
+            height: 0.5rem;
+        }
+        
+        .border-t {
+            border-top-width: 1px;
+            border-top-style: solid;
+        }
+        
+        .border-l {
+            border-left-width: 1px;
+            border-left-style: solid;
+        }
+        
+        .-bottom-1 {
+            bottom: -0.25rem;
+        }
+        
+        .-right-1 {
+            right: -0.25rem;
+        }
+        
+        .border-b {
+            border-bottom-width: 1px;
+            border-bottom-style: solid;
+        }
+        
+        .border-r {
+            border-right-width: 1px;
+            border-right-style: solid;
+        }
+        
+        .mr-12 {
+            margin-right: 3rem;
+        }
+        
+        .whitespace-pre-wrap {
+            white-space: pre-wrap;
+        }
+        
+        .text-green-400 {
+            color: #00ff00;
+        }
+        
+        /* =========================================
+           用户聊天气泡特定样式 (分离组织)
+           ========================================= */
+        /* 用户消息容器 */
+        .user-message-container {
+            width: 100%;
+            margin-bottom: 1.5rem;
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: flex-end;
+        }
+        
+        /* 用户消息内容区域 */
+        .user-message-content {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+            align-items: flex-end;
+        }
+        
+        /* 用户消息头部 */
+        .user-message-header {
+            font-size: 0.75rem;
+            font-weight: bold;
+            letter-spacing: 0.15em;
+            margin-bottom: 0.25rem;
+            color: var(--term-cyan);
+            text-align: right;
+        }
+        
+        /* 用户聊天气泡 */
+        .user-message-bubble {
+            position: relative;
+            padding: 1rem;
+            border-width: 1px;
+            border-style: solid;
+            border-color: rgba(0, 255, 255, 0.3);
+            background-color: rgba(0, 255, 255, 0.05);
+            margin-left: 3rem;
+            display: inline-block;
+            max-width: 80%;
+        }
+        
+        /* 用户聊天气泡装饰角落 */
+        .user-bubble-corner-top {
+            position: absolute;
+            top: -0.25rem;
+            left: -0.25rem;
+            width: 0.5rem;
+            height: 0.5rem;
+            border-top-width: 1px;
+            border-top-style: solid;
+            border-left-width: 1px;
+            border-left-style: solid;
+            border-color: var(--term-cyan);
+        }
+        
+        .user-bubble-corner-bottom {
+            position: absolute;
+            bottom: -0.25rem;
+            right: -0.25rem;
+            width: 0.5rem;
+            height: 0.5rem;
+            border-bottom-width: 1px;
+            border-bottom-style: solid;
+            border-right-width: 1px;
+            border-right-style: solid;
+            border-color: var(--term-cyan);
+        }
+        
+        /* 用户消息文本内容 */
+        .user-message-text {
+            white-space: pre-wrap;
+            color: var(--term-cyan);
+            text-shadow: var(--term-cyan-glow);
+        }
+        
+        /* 保留原始文本样式类以保持兼容性 */
+        .text-cyan-500 {
+            color: var(--term-cyan);
+        }
+        
+        .border-cyan-800 {
+            border-color: rgba(0, 255, 255, 0.3);
+        }
+        
+        .bg-\[rgba\(0\,255\,255\,0\.05\)\] {
+            background-color: rgba(0, 255, 255, 0.05);
+        }
+        
+        /* =========================================
+           引用按钮样式和高亮动画效果
+           ========================================= */
+        /* 引用按钮样式 */
+        .ref-button {
+            display: inline-block;
+            margin: 0 5px;
+            padding: 2px 8px;
+            font-size: 10px;
+            border: 1px solid var(--term-green);
+            color: var(--term-green);
+            background-color: transparent;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.2s ease;
+            font-family: var(--font-stack);
+        }
+        
+        .ref-button:hover {
+            background-color: var(--term-green);
+            color: var(--bg-color);
+        }
+        
+        /* 高亮闪烁动画 */
+        @keyframes flash-highlight {
+            0% { background-color: var(--term-green); color: var(--bg-color); }
+            50% { background-color: transparent; color: var(--term-green); }
+            100% { background-color: var(--term-green); color: var(--bg-color); }
+        }
+        
+        .highlight-active {
+            animation: flash-highlight 0.5s ease-in-out 3; /* 闪烁3次 */
+            border: 1px solid var(--term-green);
+        }
+        
+        /* 文档卡片样式 */
+        .doc-card {
+            padding: 15px;
+            border: 1px solid var(--term-dark-green);
+            margin-bottom: 10px;
+            background-color: rgba(0, 20, 0, 0.3);
+            transition: all 0.2s ease;
+        }
+        
+        .doc-card.active {
+            border-color: var(--term-green);
+            background-color: rgba(0, 50, 0, 0.2);
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.3);
+        }
+            
+        
+        .border-cyan-500 {
+            border-color: var(--term-cyan);
+        }
+        
+        .text-cyan-glow {
+            color: var(--term-cyan);
+            text-shadow: var(--term-cyan-glow);
+        }
+        
+        /* AI消息相关样式 */
+        .border-green-800 {
+            border-color: rgba(0, 255, 0, 0.3);
+        }
+        
+        .bg-\[rgba\(0\,255\,0\,0\.05\)\] {
+            background-color: rgba(0, 255, 0, 0.05);
+        }
+        
+        .border-green-500 {
+            border-color: var(--term-green);
+        }
+        
+        /* 引用按钮样式 */
+        .inline-block {
+            display: inline-block;
+        }
+        
+        .mx-1 {
+            margin-left: 0.25rem;
+            margin-right: 0.25rem;
+        }
+        
+        .px-2 {
+            padding-left: 0.5rem;
+            padding-right: 0.5rem;
+        }
+        
+        .py-0 {
+            padding-top: 0;
+            padding-bottom: 0;
+        }
+        
+        .text-\[10px\] {
+            font-size: 10px;
+        }
+        
+        .hover\:bg-green-500:hover {
+            background-color: var(--term-green);
+        }
+        
+        .hover\:text-black:hover {
+            color: #000;
+        }
+        
+        .transition-all {
+            transition: all 0.3s ease;
+        }
+        
+        .cursor-pointer {
+            cursor: pointer;
+        }
+        
+        .uppercase {
+            text-transform: uppercase;
+        }
+        
+        /* 保留原有的动画效果 */
+        @keyframes slideUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }  
+  
+        /* 文字高亮样式 (修复方框问题) */  
+        .bubble strong {  
+            color: #fff; font-weight: bold;  
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.9), 0 0 15px rgba(255, 255, 255, 0.6), 0 0 20px rgba(255, 255, 255, 0.4);  
+            animation: whiteGlow 2s ease-in-out infinite alternate;  
+        }  
+        
+        @keyframes whiteGlow {  
+            from { text-shadow: 0 0 8px rgba(255, 255, 255, 0.9), 0 0 15px rgba(255, 255, 255, 0.6); }  
+            to { text-shadow: 0 0 12px rgba(255, 255, 255, 1), 0 0 20px rgba(255, 255, 255, 0.8), 0 0 30px rgba(255, 255, 255, 0.5); }  
+        }  
+        .list-item { margin-bottom: 8px; display: block; }  
+  
+        .thinking-container { margin-left: 15px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 8px; opacity: 0.9; }
+        .think-step { font-size: 20px; font-family: var(--font-stack); transition: 0.3s; color: #555; }
+        .think-step.active { color: var(--term-green); text-shadow: var(--term-glow), 0 0 10px var(--term-green); }
+        .think-step.active::before { content: '>> '; }
+        .think-step.active::after { content: '...'; animation: blink 0.5s infinite; }
+        .think-step.done { color: #005500; }
+        .think-step.done::after { content: ' [OK]'; color: var(--term-green); opacity: 0.5; }
+        @keyframes blink { 50% { opacity: 0; } }  
+  
+        /* 引用按钮 */  
+        .ref-btn {  
+            display: inline-block; margin: 0 4px;  
+            color: #000; background: var(--term-green);  
+            padding: 0 4px; font-size: 11px; font-weight: bold;   
+            cursor: pointer; box-shadow: 0 0 10px var(--term-green), 0 0 20px rgba(0, 255, 0, 0.7);  
+            animation: btnGlow 2s ease-in-out infinite alternate;  
+        }  
+        
+        @keyframes btnGlow {  
+            from { box-shadow: 0 0 10px var(--term-green), 0 0 20px rgba(0, 255, 0, 0.7); }  
+            to { box-shadow: 0 0 15px var(--term-green), 0 0 30px rgba(0, 255, 0, 0.9); }  
+        }  
+        .ref-btn:hover { background: #fff; color: #000; }  
+  
+        /* =========================================  
+           6. 代码块 (完美格式)  
+           ========================================= */  
+        pre {  
+            display: block; background-color: #080808;  
+            border: 1px solid #333; border-left: 4px solid var(--term-green);  
+            padding: 15px; overflow-x: auto; margin: 15px 0;  
+            font-family: 'Consolas', monospace; font-size: 16px; color: #ccc;  
+            white-space: pre; tab-size: 4;  
+            box-shadow: inset 0 0 20px #000;  
+        }  
+        code { font-family: inherit; }  
+        .kw { color: #ff79c6; font-weight: bold; }   
+        .str { color: #f1fa8c; }  
+        .cmt { color: #6272a4; font-style: italic; }  
+        .fn { color: #8be9fd; }  
+        .num { color: #bd93f9; }  
+  
+        /* =========================================  
+           7. 侧边栏与输入框 (关键修复：光标位置)  
+           ========================================= */  
+        .input-area {  
+            padding: 20px 30px; border-top: 1px solid var(--term-dark-green);  
+            background: #000; display: flex; align-items: center; z-index: 20;  
+        }  
+        .prompt {   
+            color: var(--term-green); margin-right: 10px;   
+            text-shadow: var(--term-glow); font-weight: bold;
+            white-space: nowrap; /* 防止提示符换行 */
+            font-size: 18px;
+        }  
+          
+        /* 修复输入框光标靠右的问题：移除 flex:1，使用 width:100% 并重置 text-align */  
+        .input-wrapper {  
+            flex: 1; display: flex; align-items: center;  
+        }  
+          
+        input {
+            width: 100%; background: transparent; border: none;
+            color: white; font-family: inherit; font-size: 18px; outline: none;
+            text-align: left; /* 强制左对齐 */
+            /* 使用原生光标并染色，解决自定义光标对齐 Bug */
+            caret-color: var(--term-green);   
+        }  
+  
+        .sidebar {  
+            flex: 1; min-width: 320px; background: rgba(0, 5, 0, 0.98);  
+            border-left: 1px solid var(--term-dark-green);  
+            display: flex; flex-direction: column;  
+        }  
+        .sidebar-header {  
+            padding: 15px; background: #001500; color: var(--term-green);  
+            border-bottom: 1px solid var(--term-dark-green); font-size: 12px; letter-spacing: 2px;  
+            text-transform: uppercase;  
+            text-shadow: var(--term-glow);  
+            animation: headerGlow 2.5s ease-in-out infinite alternate;  
+        }  
+        
+        @keyframes headerGlow {  
+            from { text-shadow: var(--term-glow); box-shadow: 0 1px 10px rgba(0, 255, 0, 0.2); }  
+            to { text-shadow: 0 0 15px rgba(0, 255, 0, 0.9), 0 0 25px rgba(0, 255, 0, 0.6); box-shadow: 0 1px 15px rgba(0, 255, 0, 0.4); }  
+        }  
+        .doc-list { flex: 1; overflow-y: auto; padding: 15px; }  
+        .doc-card {  
+            border: 1px solid #003300; padding: 12px; margin-bottom: 12px;  
+            background: rgba(0,20,0,0.3); transition: 0.2s; cursor: default;  
+        }  
+        .doc-card:hover { border-color: var(--term-green); box-shadow: inset 0 0 10px rgba(0,255,0,0.1); }  
+        .doc-card.active {  
+            border: 1px solid var(--term-green); background: rgba(0, 50, 0, 0.2);  
+            box-shadow: 0 0 10px var(--term-dark-green);  
+        }  
+        .log-stream {
+            height: 200px; overflow: hidden; color: #006600;
+            border-top: 1px solid var(--term-dark-green); padding: 15px;
+            font-size: 22px; background: #000500; font-family: monospace;
+            line-height: 1.2; letter-spacing: 0.1px;
+        }  
+          
+        ::-webkit-scrollbar { width: 5px; background: #000; }  
+        ::-webkit-scrollbar-thumb { background: #003300; }  
+        ::-webkit-scrollbar-thumb:hover { background: var(--term-green); }  
+    </style>  
+</head>  
+<body>  
+  
+    <div class="crt-overlay"></div>  
+    <div class="scanline"></div>  
+  
+    <!-- 开机动画 -->  
+    <div id="boot-screen"></div>  
+  
+    <header>  
+        <div style="display:flex; align-items:center; gap:15px;">  
+            <div style="width:12px; height:12px; background:var(--term-green); box-shadow:var(--term-glow);"></div>  
+            <div class="logo-glitch">RAG_CORE_V15</div>  
+        </div>  
+        <div style="text-align: right; font-size: 10px; opacity: 0.9; line-height: 1.4;">  
+            <div>CPU_LOAD: <span id="cpu-val">12</span>%</div>  
+            <div>SECURE: <span style="color:var(--term-green)">TRUE</span></div>  
+        </div>  
+    </header>  
+  
+    <div class="container">  
+        <div class="main-console">  
+            <div id="chat-window"></div>  
+            <div class="input-area">  
+                <span class="prompt">root@rag:~$</span>  
+                <div class="input-wrapper">  
+                    <!-- 修复：使用原生光标 (绿色) 解决对齐问题 -->  
+                    <input type="text" id="user-input" autocomplete="off" placeholder="ENTER_COMMAND..." autofocus>
+                </div>  
+            </div>  
+        </div>  
+  
+        <div class="sidebar">  
+            <div class="sidebar-header">// 数据节点</div>  
+            <div id="doc-list" class="doc-list"></div>  
+            <div class="sidebar-header" style="border-top:1px solid var(--term-dark-green)">// 内核日志</div>  
+            <div class="log-stream" id="log-window"></div>  
+        </div>  
+    </div>  
+  
+    <script>  
+        // ==========================================  
+        // 0. 模拟黑客开机动画 (快速文本流)  
+        // ==========================================  
+        const bootScreen = document.getElementById('boot-screen');  
+          
+        const bootLogs = [  
+            "Initializing Neural Kernel v15.0...",  
+            "Loading modules: core, net, crypto, vector_db...",  
+            "Mounting /dev/sda1 on /root...",  
+            "Checking memory blocks...",  
+            "0x00000000 - 0x0000FFFF : OK",  
+            "0x00010000 - 0x0007FFFF : OK",  
+            "0x00080000 - 0x000FFFFF : OK",  
+            "Loading RAG index table (512TB)...",  
+            "Decrypting SSL keys...",  
+            "Bypassing firewall rules...",  
+            "Injecting context drivers...",  
+            "Starting daemon: rag_server [OK]",  
+            "Starting daemon: neural_net [OK]",  
+            "Connecting to satellites...",  
+            "Handshake accepted. Access Level: ROOT",  
+            "SYSTEM ONLINE."  
+        ];  
+  
+        async function runBootSequence() {  
+            // 1. 内存自检动画 (快速跳动数字)  
+            const memDiv = document.createElement('div');  
+            memDiv.className = 'mem-check';  
+            bootScreen.appendChild(memDiv);  
+              
+            for(let i=0; i<=128; i+=4) {  
+                memDiv.innerText = `MEMORY CHECK: ${i} TB OK`;  
+                await new Promise(r => setTimeout(r, 10));  
+            }  
+  
+            // 2. 快速滚动日志  
+            for (let msg of bootLogs) {  
+                const p = document.createElement('div');  
+                p.className = 'boot-log';  
+                p.innerText = `> ${msg}`;  
+                bootScreen.appendChild(p);  
+                // 随机的快速延迟，模拟真实加载  
+                await new Promise(r => setTimeout(r, Math.random() * 100 + 20));  
+                // 自动滚动到底部  
+                bootScreen.scrollTop = bootScreen.scrollHeight;  
+            }  
+  
+            await new Promise(r => setTimeout(r, 800));  
+              
+            // 3. 淡出  
+            bootScreen.style.transition = 'opacity 0.5s';  
+            bootScreen.style.opacity = '0';  
+              
+            setTimeout(() => {  
+                bootScreen.remove();  
+                // 开机后 AI 自动打招呼  
+                addAiMessage("TERMINAL ONLINE. 请输入 <strong>你好</strong> 唤醒系统。");  
+            }, 500);  
+        }  
+  
+        // ==========================================  
+        // 1. 数据源  
+        // ==========================================  
+        const DOCUMENTS = [  
+            { id: 'doc1', title: 'PROTOCOL_RAG.md', content: 'ACCESSING SECURE FILE... RAG 架构允许终端直接挂载外部数据库。这使得 AI 核心能够绕过预训练数据的限制，实时读取私有扇区的数据流。' },  
+            { id: 'doc2', title: 'ERR_HALLUCINATION.log', content: 'WARNING: MODEL INSTABILITY DETECTED. 所谓的"幻觉"是大模型在缺乏上下文时的虚假数据生成。RAG 协议通过强制注入 Context 上下文，将错误率降低了 89.4%。' },  
+            { id: 'doc3', title: 'SYS_CONFIG_FE.conf', content: 'INITIALIZING FRONTEND MODULE... 系统要求：1. 流式解码器（SSE）2. 内存块直接寻址（Reference Linking）3. 零延迟渲染' }  
+        ];  
+  
+        // ==========================================  
+        // 2. 逻辑核心  
+        // ==========================================  
+          
+        function analyzeInput(input) {  
+            const text = input.toLowerCase().trim();  
+            if (text.includes('你好') || text.includes('hello')) return 'greeting';  
+            if (text.includes('rag') || text.includes('原理')) return 'rag';  
+            if (text.includes('代码') || text.includes('code')) return 'code';  
+            return 'unknown';  
+        }  
+  
+        function getResponseContent(type, input) {  
+            if (type === 'greeting') {  
+                return `[SYS_INIT] 握手协议成功。<br>` +  
+                       `[SYSTEM] 神经中枢系统初始化完成，所有模块就绪。<br><br>` +  
+                       `<strong>欢迎回来，管理员！</strong><br>` +  
+                       `我是 <strong>RAG 神经中枢 (Neural Core)</strong>，一个专注于检索增强生成技术的高级智能助手。<br>` +  
+                       `我的核心功能包括：知识库智能检索、精确信息抽取、多模态内容理解与生成。<br><br>` +  
+                       `<strong>可执行指令集：</strong><br><br>` +  
+                       `<span class="list-item">1. <strong>rag</strong> - 深度解析 RAG 架构原理、工作流程与最佳实践</span>` +  
+                       `<span class="list-item">2. <strong>代码</strong> - 生成基于最新技术栈的后端实现逻辑，包括向量检索、模型集成等核心功能</span>` +  
+                       `<span class="list-item">3. <strong>状态</strong> - 检查系统运行状态与日志记录 <a class="ref-btn" onclick="highlight('doc3')">[SYS_LOGS]</a><br><br>` +  
+                       //`<span class="list-item">3. <strong>状态</strong> - 检查系统运行状态与日志记录 <button class="ref-button" onclick="highlight('doc3')" data-id="doc3">[SYS_LOGS]</button></span>` +
+                       `<span class="list-item">4. <strong>帮助</strong> - 获取系统功能详解与使用指南</span>` +  
+                       `<span class="list-item">5. <strong>配置</strong> - 查看当前系统参数配置</span><br><br>` +  
+                       `<em>请输入指令开始交互...</em>`;  
+            }  
+  
+            if (type === 'rag') {  
+                return `[INTENT: KNOWLEDGE_RETRIEVAL]<br>` +  
+                       `正在索引向量空间... 匹配到核心文档 <a class="ref-btn" onclick="highlight('doc1')">[READ DOC]</a><br><br>` +  
+                       `<strong>RAG (检索增强生成)</strong> 技术架构详解：<br><br>` +  
+                       `RAG (Retrieval-Augmented Generation) 是一种结合了外部知识库检索与大型语言模型生成能力的先进 AI 架构，专为解决 LLM 知识时效性与准确性问题而设计。<br><br>` +  
+                       `<strong>核心工作流程详解：</strong><br><br>` +  
+                       `<span class="list-item">1. <strong>数据预处理与 Embedding</strong>: 将私有文档切分为语义连贯的片段(Chunking)，然后通过预训练的嵌入模型(如 OpenAI 的 text-embedding-ada-002)将每个片段转化为高维向量表示。这一步骤将文本的语义信息压缩到向量空间中，为后续的相似性搜索奠定基础。</span>` +  
+                       `<span class="list-item">2. <strong>向量数据库存储与检索</strong>: 将生成的向量存储在专业的向量数据库(如 Pinecone、ChromaDB、Milvus)中，构建高效的近似最近邻(ANN)索引。当用户输入查询时，系统会将查询也转为向量，计算与文档向量的余弦相似度、欧氏距离或点积，快速找出最相关的 Top-K 文档片段。</span>` +  
+                       `<span class="list-item">3. <strong>Context Injection 与提示工程</strong>: 将检索到的相关文档片段精心构建成提示上下文(Prompt Context)，与用户查询一起注入到 LLM 的输入中。通常会使用模板如「基于以下上下文信息回答问题」来引导模型生成更加准确的回答。</span>` +  
+                       `<span class="list-item">4. <strong>增强生成与引用溯源</strong>: LLM 结合检索到的外部知识与自身的语言理解能力，生成既有事实依据又流畅自然的回答。高级实现还会包含引用标记，指明回答中的信息来源，提升可信度。</span><br>` +  
+                       `<strong>RAG 架构的关键优势：</strong><br><br>` +  
+                       `<span class="list-item">• 消除「模型幻觉」: 通过引入可验证的外部知识库，显著降低生成内容的虚构率。</span>` +  
+                       `<span class="list-item">• 知识时效性: 无需重新训练庞大的语言模型，通过更新外部知识库即可获取最新信息。</span>` +  
+                       `<span class="list-item">• 领域特化: 可以针对特定行业或组织的专有知识进行定制，提升垂直领域的表现。</span>` +  
+                       `<span class="list-item">• 解释性增强: 相比纯生成模型，RAG 回答具有明确的信息来源，增强了决策可解释性。</span><br>` +  
+                       `<strong>常见应用场景：</strong><br>` +  
+                       `智能客服、企业知识管理、医疗辅助诊断、法律文件分析、金融研究报告生成等领域。<br><br>` +  
+                       `<strong>技术挑战与优化方向：</strong><br>` +  
+                       `Chunking 策略优化、向量模型选择、检索相关性评估、上下文窗口长度限制等是 RAG 系统设计中的关键考虑因素。`;  
+            }  
+  
+            if (type === 'code') {  
+                const code =   
+`from langchain.vectorstores import Chroma  
+from langchain.chat_models import ChatOpenAI  
+  
+class RAGBot:  
+    def __init__(self):  
+        # 1. 初始化向量库  
+        self.db = Chroma(persist_directory="./db")  
+        self.llm = ChatOpenAI(model="gpt-4")  
+  
+    def ask(self, query):  
+        # 2. 检索 (Top 3)  
+        docs = self.db.similarity_search(query, k=3)  
+          
+        # 3. 构建上下文  
+        ctx = "\\n".join([d.page_content for d in docs])  
+          
+        # 4. 生成回答  
+        prompt = f"Context: {ctx}\\n\\nQ: {query}"  
+        return self.llm.predict(prompt)  
+  
+# 实例化并调用  
+bot = RAGBot()  
+print(bot.ask("什么是 RAG?"))`;  
+  
+                return `[INTENT: CODE_GENERATION]<br>` +  
+                       `检测到开发请求。正在解密源码块 <a class="ref-btn" onclick="highlight('doc2')">[SOURCE]</a> ...<br><br>` +  
+                       `以下是基于 <strong>LangChain</strong> 的实现：<br>` +  
+                       `__CODE_START__${code}__CODE_END__<br><br>` +   
+                       `<strong>代码功能解析：</strong><br><br>` +  
+                       `<span class="list-item">• <strong>初始化阶段</strong>：创建Chroma向量数据库连接，配置OpenAI GPT-4模型作为生成引擎</span>` +  
+                       `<span class="list-item">• <strong>检索机制</strong>：使用相似度搜索从向量库中获取Top-3最相关文档</span>` +  
+                       `<span class="list-item">• <strong>上下文构建</strong>：将检索到的文档内容拼接为上下文，提供给LLM</span>` +  
+                       `<span class="list-item">• <strong>智能生成</strong>：基于检索到的外部知识生成精确的回答</span><br><br>` +  
+                       `<em>代码块已生成，支持完整复制。</em>`;  
+            }  
+  
+            return `[ERROR: UNKNOWN_COMMAND]<br>` +  
+                   `指令 <strong>"${input}"</strong> 无法解析。<br>` +  
+                   `请尝试：<strong>你好</strong>, <strong>rag</strong>, <strong>代码</strong>`;  
+        }  
+  
+        // ==========================================  
+        // 3. 渲染引擎  
+        // ==========================================  
+  
+        const chatWindow = document.getElementById('chat-window');  
+        const inputEl = document.getElementById('user-input');  
+        const docListEl = document.getElementById('doc-list');  
+  
+        // 初始化侧边栏  
+        const matchScores = [0.98, 0.85, 0.72];  
+        DOCUMENTS.forEach((doc, index) => {  
+            const div = document.createElement('div');  
+            div.className = 'doc-card';  
+            div.id = doc.id;  
+            const idNumber = (index + 1).toString().padStart(2, '0');  
+            div.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">  
+                             <div style="color:#fff;">- [${doc.title}](${doc.title})</div>  
+                             <div style="color:#fff;">ID:${idNumber}</div>  
+                             </div>  
+                             <div style="color:#888; margin-bottom:8px;">&gt;&gt; ${doc.content}</div>  
+                             <div style="color:#00aa00;">MATCH_SCORE: ${matchScores[index]}</div>`;  
+            docListEl.appendChild(div);  
+        });  
+  
+        // 创建引用按钮元素
+        function createReferenceLink(id, text, onClick) {
+            const btn = document.createElement('button');
+            btn.className = 'inline-block mx-1 px-2 py-0 text-[10px] border border-green-500 text-green-500 hover:bg-green-500 hover:text-black transition-all cursor-pointer uppercase tracking-widest';
+            btn.textContent = `[${text}]`;
+            btn.onclick = (e) => {
+                e.preventDefault();
+                onClick(id);
+            };
+            return btn;
+        }
+
+        function addUserMessage(text) {
+            // 使用命令行风格的聊天气泡 - 宽度适应内容
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'user-message-container';
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'user-message-content';
+            
+            // 用户名头部
+            const headerDiv = document.createElement('div');
+            headerDiv.className = 'user-message-header';
+            headerDiv.textContent = '[ USER_TERMINAL ]';
+            
+            // 消息内容块 - 添加inline-block使宽度适应文字
+            const bubbleDiv = document.createElement('div');
+            bubbleDiv.className = 'user-message-bubble';
+            
+            // 装饰性角落
+            const topCorner = document.createElement('div');
+            topCorner.className = 'user-bubble-corner-top';
+            
+            const bottomCorner = document.createElement('div');
+            bottomCorner.className = 'user-bubble-corner-bottom';
+            
+            // 消息内容
+            const contentSpan = document.createElement('div');
+            contentSpan.className = 'user-message-text';
+            contentSpan.textContent = text;
+            
+            // 组装元素
+            bubbleDiv.appendChild(topCorner);
+            bubbleDiv.appendChild(bottomCorner);
+            bubbleDiv.appendChild(contentSpan);
+            contentDiv.appendChild(headerDiv);
+            contentDiv.appendChild(bubbleDiv);
+            msgDiv.appendChild(contentDiv);
+            
+            chatWindow.appendChild(msgDiv);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }  
+  
+        async function showThinkingProcess(type) {
+            // 简化的思考动画实现，使用原始的样式结构
+            const container = document.createElement('div');
+            container.className = 'thinking-container';
+            chatWindow.appendChild(container);
+
+            let steps = [];
+            if (type === 'rag') steps = ['Semantic Analysis', 'Vector Index Search', 'Streaming Response'];
+            else if (type === 'code') steps = ['Loading Libraries', 'Decrypting Source', 'Formatting Syntax'];
+            else steps = ['Handshake Protocol', 'Auth Verification', 'Session Established'];
+
+            for (let i = 0; i < steps.length; i++) {
+                const stepEl = document.createElement('div');
+                stepEl.className = 'think-step active';
+                stepEl.innerText = steps[i];
+                container.appendChild(stepEl);
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+                await new Promise(r => setTimeout(r, 500));
+                stepEl.className = 'think-step done';
+            }
+            await new Promise(r => setTimeout(r, 200));
+        }  
+  
+        async function addAiMessage(rawHTML) {
+            // 使用命令行风格的聊天气泡
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'w-full mb-6 group';
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'flex flex-col gap-1';
+            
+            // 系统头部
+            const headerDiv = document.createElement('div');
+            headerDiv.className = 'text-xs font-bold tracking-widest mb-1 text-green-600';
+            headerDiv.textContent = '[ SYSTEM_CORE ]';
+            
+            // 消息内容块
+            const bubbleDiv = document.createElement('div');
+            bubbleDiv.className = 'relative p-4 border border-green-800 bg-[rgba(0,255,0,0.05)] mr-12';
+            
+            // 装饰性角落
+            const topCorner = document.createElement('div');
+            topCorner.className = 'absolute -top-1 -left-1 w-2 h-2 border-t border-l border-green-500';
+            
+            const bottomCorner = document.createElement('div');
+            bottomCorner.className = 'absolute -bottom-1 -right-1 w-2 h-2 border-b border-r border-green-500';
+            
+            // 组装元素
+            bubbleDiv.appendChild(topCorner);
+            bubbleDiv.appendChild(bottomCorner);
+            contentDiv.appendChild(headerDiv);
+            contentDiv.appendChild(bubbleDiv);
+            msgDiv.appendChild(contentDiv);
+            
+            chatWindow.appendChild(msgDiv);
+
+            const parts = rawHTML.split(/(__CODE_START__[\s\S]*?__CODE_END__)/);
+
+            for (let part of parts) {
+                if (part.startsWith('__CODE_START__')) {
+                    let code = part.replace('__CODE_START__', '').replace('__CODE_END__', '');
+                    code = escapeHtml(code);
+                    code = highlightSyntax(code);
+                    bubbleDiv.insertAdjacentHTML('beforeend', `<pre><code>${code}</code></pre>`);
+                } else {
+                    // 解析引用标签
+                    if (part.includes('<a class="ref-btn"')) {
+                        // 简单处理引用按钮
+                        const refRegex = /<a class="ref-btn" onclick="highlight\('(.*?)'\)">\[(.*?)\]<\/a>/g;
+                        let lastIndex = 0;
+                        let match;
+                        
+                        while ((match = refRegex.exec(part)) !== null) {
+                            // 添加引用前的文本
+                            if (match.index > lastIndex) {
+                                const textBeforeRef = part.substring(lastIndex, match.index);
+                                await typeWriter(bubbleDiv, textBeforeRef);
+                            }
+                            
+                            // 创建引用按钮
+                            const refBtn = createReferenceLink(match[1], match[2], highlight);
+                            bubbleDiv.appendChild(refBtn);
+                            chatWindow.scrollTop = chatWindow.scrollHeight;
+                            await new Promise(r => setTimeout(r, 50));
+                            
+                            lastIndex = refRegex.lastIndex;
+                        }
+                        
+                        // 添加剩余文本
+                        if (lastIndex < part.length) {
+                            await typeWriter(bubbleDiv, part.substring(lastIndex));
+                        }
+                    } else {
+                        await typeWriter(bubbleDiv, part);
+                    }
+                }
+            }
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }  
+  
+        function escapeHtml(text) {  
+            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");  
+        }  
+  
+        function highlightSyntax(code) {  
+            return code  
+                .replace(/\b(from|import|class|def|return|print|if|else)\b/g, '<span class="kw">$1</span>')  
+                .replace(/(&quot;.*?&quot;|&#039;.*?&#039;)/g, '<span class="str">$1</span>')  
+                .replace(/(#.*)/g, '<span class="cmt">$1</span>')  
+                .replace(/\b(__init__|query|similarity_search|predict)\b/g, '<span class="fn">$1</span>')  
+                .replace(/\b(\d+)\b/g, '<span class="num">$1</span>');  
+        }  
+  
+        async function typeWriter(element, html) {  
+            const regex = /(<[^>]*>)|([^<]+)/g;  
+            const matches = html.match(regex) || [];  
+            for (const match of matches) {  
+                if (match.startsWith('<')) {  
+                    element.insertAdjacentHTML('beforeend', match);  
+                } else {  
+                    for (const char of match) {  
+                        element.insertAdjacentText('beforeend', char);  
+                        await new Promise(r => setTimeout(r, 4));   
+                        chatWindow.scrollTop = chatWindow.scrollHeight;  
+                    }  
+                }  
+            }  
+        }  
+  
+        // ==========================================  
+        // 4. 交互  
+        // ==========================================  
+        inputEl.addEventListener('keydown', async (e) => {  
+            if (e.key === 'Enter' && inputEl.value.trim()) {  
+                const text = inputEl.value;  
+                inputEl.value = '';  
+                inputEl.disabled = true;  
+                inputEl.placeholder = "PROCESSING..."; // 简单的处理提示  
+  
+                addUserMessage(text);  
+                const type = analyzeInput(text);  
+                await showThinkingProcess(type);  
+                const response = getResponseContent(type, text);  
+                await addAiMessage(response);  
+  
+                inputEl.disabled = false;  
+                inputEl.placeholder = ""; // 移除提示  
+                inputEl.focus();  
+            }  
+        });  
+  
+        window.highlight = function(id) {  
+            // 移除所有文档卡片的活动状态和高亮动画
+            document.querySelectorAll('.doc-card').forEach(el => {
+                el.classList.remove('active');
+                el.classList.remove('highlight-active');
+            });  
+            
+            const el = document.getElementById(id);  
+            if (el) {  
+                // 添加活动状态
+                el.classList.add('active');  
+                
+                // 滚动到视图中央
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });  
+                
+                // 触发高亮动画
+                // 重置动画
+                el.classList.remove('highlight-active');
+                // 触发重绘，确保动画可以重复触发
+                void el.offsetWidth;
+                // 添加高亮动画类
+                el.classList.add('highlight-active');
+            }  
+        };  
+  
+        const logWindow = document.getElementById('log-window');  
+        const logs = ["ACK_SYN", "VECTOR_OK", "PKT_DEC", "AUTH_OK", "MEM_ALLOC", "RENDER_GUI"];  
+        setInterval(() => {  
+            const msg = logs[Math.floor(Math.random() * logs.length)];  
+            const time = new Date().toISOString().split('T')[1].split('.')[0];  
+            const div = document.createElement('div');  
+            div.innerText = `[$${time}] $${msg}`;  
+            logWindow.appendChild(div);  
+            if (logWindow.children.length > 12) logWindow.removeChild(logWindow.firstChild);  
+            logWindow.scrollTop = logWindow.scrollHeight;  
+            document.getElementById('cpu-val').innerText = Math.floor(Math.random() * 20 + 10);  
+        }, 800);  
+  
+        // 启动开机动画  
+        window.onload = runBootSequence;  
+  
+    </script>  
+</body>  
+</html>
